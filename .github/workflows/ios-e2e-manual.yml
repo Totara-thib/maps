@@ -1,32 +1,26 @@
-name: iOS e2e (manual)
-
-on:
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: "doc-screenshots: capture the doc site example screenshots (artifact doc-screenshots), test: e2e tests and visual snapshots"
-        type: choice
-        options:
-          - doc-screenshots
-          - test
-
+name: probe iOS e2e (manual)
+'on':
+  push:
+    branches:
+    - tmp-ci-run
 permissions:
   contents: read
-
 jobs:
   nvmrc:
     runs-on: ubuntu-latest
     outputs:
       NVMRC: ${{ steps.nvm.outputs.NVMRC }}
     steps:
-      - uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-      - id: nvm
-        run: echo "NVMRC=$(cat .nvmrc)" >> "$GITHUB_OUTPUT"
-
+    - uses: actions/checkout@v4.4.0
+      with:
+        persist-credentials: false
+      if: false
+    - id: nvm
+      run: echo "NVMRC=$(cat .nvmrc)" >> "$GITHUB_OUTPUT"
+      if: false
+    if: ${{ always() }}
   ios:
-    name: "iOS/Mapbox11/Fabric"
+    name: iOS/Mapbox11/Fabric
     needs: nvmrc
     uses: ./.github/workflows/ios-actions.yml
     with:
@@ -38,3 +32,4 @@ jobs:
     secrets:
       MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
       PERCY_TOKEN: ${{ secrets.PERCY_TOKEN }}
+    if: false

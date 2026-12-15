@@ -1,7 +1,8 @@
-name: Publish to NPM
-on:
-  release:
-    types: [created]
+name: probe Publish to NPM
+'on':
+  push:
+    branches:
+    - tmp-ci-run
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,45 +10,51 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3.7.0
-        with:
-          persist-credentials: false
-      - name: Read .nvmrc
-        run: echo "NVMRC=$(cat .nvmrc)" >> $GITHUB_OUTPUT
-        id: nvm
-      - name: Create dummy accesstoken file
-        run: echo 'dummytoken' > ./accesstoken
-        working-directory: example
-      - name: Setup node ${{ steps.nvm.outputs.NVMRC }}
-        uses: actions/setup-node@v4.4.0
-        with:
-          node-version: ${{ steps.nvm.outputs.NVMRC }}
-          registry-url: 'https://registry.npmjs.org'
-      - name: Upgrade npm for OIDC support
-        # npm 12 requires node >= 22.22.2, newer than our .nvmrc; npm 11.5.1+ has OIDC support
-        run: npm install -g npm@11
-      - name: Install dependencies 🔧
-        run: yarn install --immutable
-      - name: Build 🔧
-        run: yarn bob build
-      - name: Strip devDependencies from package.json
-        # Snack rejects packages with non-semver specifiers in any dependency section (expo/snack#713)
-        run: npm pkg delete devDependencies
-      - name: Publish package on NPM 📦
-        # prepare (yarn bob build) already ran above and can't resolve bob without devDependencies
-        run: npm publish --ignore-scripts --provenance --access public ${{ github.event.release.prerelease && '--tag next' || ''}}
+    - name: Checkout
+      uses: actions/checkout@v3.7.0
+      with:
+        persist-credentials: false
+      if: false
+    - name: Read .nvmrc
+      run: echo "NVMRC=$(cat .nvmrc)" >> $GITHUB_OUTPUT
+      id: nvm
+      if: false
+    - name: Create dummy accesstoken file
+      run: echo 'dummytoken' > ./accesstoken
+      working-directory: example
+      if: false
+    - name: Setup node ${{ steps.nvm.outputs.NVMRC }}
+      uses: actions/setup-node@v4.4.0
+      with:
+        node-version: ${{ steps.nvm.outputs.NVMRC }}
+        registry-url: https://registry.npmjs.org
+      if: false
+    - name: Upgrade npm for OIDC support
+      run: npm install -g npm@11
+      if: false
+    - name: "Install dependencies \U0001F527"
+      run: yarn install --immutable
+      if: false
+    - name: "Build \U0001F527"
+      run: yarn bob build
+      if: false
+    - name: Strip devDependencies from package.json
+      run: npm pkg delete devDependencies
+      if: false
+    - name: "Publish package on NPM \U0001F4E6"
+      run: npm publish --ignore-scripts --provenance --access public ${{ github.event.release.prerelease && '--tag next' || ''}}
+      if: false
+    if: ${{ always() }}
   notify-failure:
     runs-on: ubuntu-latest
     needs: build
-    if: failure()
+    if: ${{ always() }}
     permissions:
       issues: write
     steps:
-      - name: Create issue about publish failure
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh issue create --repo "$GITHUB_REPOSITORY" \
-            --title "npm publish failed for ${{ github.event.release.tag_name }}" \
-            --body "The [Publish to NPM run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for release \`${{ github.event.release.tag_name }}\` failed. The package was not published to npm."
+    - name: Create issue about publish failure
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: "gh issue create --repo \"$GITHUB_REPOSITORY\" \\\n  --title \"npm publish failed for ${{ github.event.release.tag_name }}\" \\\n  --body \"The [Publish to NPM run](${{ github.server_url }}/${{\
+        \ github.repository }}/actions/runs/${{ github.run_id }}) for release \\`${{ github.event.release.tag_name }}\\` failed. The package was not published to npm.\"\n"
+      if: false

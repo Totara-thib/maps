@@ -1,18 +1,10 @@
-name: Update docs to maps-docs repo
-
-on:
+name: probe Update docs to maps-docs repo
+'on':
   push:
     branches:
-      - main
-
-# Each run regenerates the full docs from its maps commit, so only the newest one needs to publish.
-concurrency:
-  group: update-docs
-  cancel-in-progress: true
-
+    - tmp-ci-run
 permissions:
   contents: read
-
 jobs:
   update_docs:
     name: Update docs on maps-docs repo
@@ -21,94 +13,67 @@ jobs:
       run:
         working-directory: maps
     steps:
-      - name: Install ImageMagick
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
-        working-directory: /
-      - name: test convert
-        run: convert -version
-        working-directory: /
-      - name: Checkout maps repo
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-          path: maps
-      - name: Checkout maps-docs repo
-        uses: actions/checkout@v4.4.0
-        with:
-          repository: rnmapbox/maps-docs
-          ssh-key: ${{ secrets.MAPS_DOCS_DEPLOY_KEY }}
-          path: maps-docs
-      - uses: actions/setup-node@v4.4.0
-        with:
-          node-version: 20.19.4
-      - uses: oven-sh/setup-bun@v1.2.2
-        with:
-          bun-version: latest
-      - name: Create dummy accesstoken file
-        run: echo 'dummytoken' > ./accesstoken
-        working-directory: maps/example
-      - name: Install dependencies
-        run: yarn install
-      - name: Generate component docs into maps-docs repo
-        run: node scripts/doc-generate.mjs
-      - name: Generate example docs into maps-docs repo
-        run: bun scripts/example-docs.ts
-      - name: Generate example app into maps-docs repo
-        run: |
-          cd example
-          if [ -z "$MAPBOX_WEB_ACCESS_TOKEN" ]; then
-            echo "::warning::MAPBOX_WEB_ACCESS_TOKEN is not set, the published example app will have no map tiles"
-          fi
-          echo "$MAPBOX_WEB_ACCESS_TOKEN" > accesstoken
-          # yarn skips postinstall when nothing changed, so write env.json explicitly
-          node scripts/set_access_token.js
-          npx expo export -p web --output-dir ../../maps-docs/static/example-app
-          node scripts/web_route_pages.js ../../maps-docs/static/example-app
-        working-directory: maps
-        env:
-          MAPBOX_WEB_ACCESS_TOKEN: ${{ secrets.MAPBOX_WEB_ACCESS_TOKEN }}
-      - name: Add all changed files to git and push to origin main
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git log -1
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-          MESSAGE="Update docs from maps  rnmapbox/maps@${GITHUB_SHA::7}"
-          git commit -q -m "$MESSAGE"
-          PUSHED=false
-          for i in 1 2 3; do
-            if git push origin HEAD:main; then
-              PUSHED=true
-              break
-            fi
-            echo "Attempt $i failed, retrying in $((i * 10))s..."
-            sleep $((i * 10))
-            # Replay our generated files onto the new main instead of rebasing: hashed web bundles
-            # make rebases hit rename/rename conflicts, and the export dir is owned by this job.
-            GENERATED=$(git rev-parse HEAD)
-            BASE=$(git rev-parse HEAD~1)
-            git fetch -q origin main
-            git reset -q --hard FETCH_HEAD
-            git rm -r -q --ignore-unmatch static/example-app
-            git diff --no-renames --name-only --diff-filter=D -z "$BASE" "$GENERATED" | xargs -0 -r git rm -q --ignore-unmatch --
-            git diff --no-renames --name-only --diff-filter=d -z "$BASE" "$GENERATED" | xargs -0 -r git checkout "$GENERATED" --
-            git checkout "$GENERATED" -- static/example-app
-            if git diff --cached --quiet; then
-              echo "origin/main already has these docs"
-              PUSHED=true
-              break
-            fi
-            git commit -q -m "$MESSAGE"
-          done
-          if [ "$PUSHED" != "true" ]; then
-            echo "All push attempts failed"
-            exit 1
-          fi
-        working-directory: maps-docs
-        env:
-          GITHUB_SHA: ${{ github.sha }}
-
+    - name: Install ImageMagick
+      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
+      working-directory: /
+      if: false
+    - name: test convert
+      run: convert -version
+      working-directory: /
+      if: false
+    - name: Checkout maps repo
+      uses: actions/checkout@v4.4.0
+      with:
+        persist-credentials: false
+        path: maps
+      if: false
+    - name: Checkout maps-docs repo
+      uses: actions/checkout@v4.4.0
+      with:
+        repository: rnmapbox/maps-docs
+        ssh-key: ${{ secrets.MAPS_DOCS_DEPLOY_KEY }}
+        path: maps-docs
+      if: false
+    - uses: actions/setup-node@v4.4.0
+      with:
+        node-version: 20.19.4
+      if: false
+    - uses: oven-sh/setup-bun@v1.2.2
+      with:
+        bun-version: latest
+      if: false
+    - name: Create dummy accesstoken file
+      run: echo 'dummytoken' > ./accesstoken
+      working-directory: maps/example
+      if: false
+    - name: Install dependencies
+      run: yarn install
+      if: false
+    - name: Generate component docs into maps-docs repo
+      run: node scripts/doc-generate.mjs
+      if: false
+    - name: Generate example docs into maps-docs repo
+      run: bun scripts/example-docs.ts
+      if: false
+    - name: Generate example app into maps-docs repo
+      run: "cd example\nif [ -z \"$MAPBOX_WEB_ACCESS_TOKEN\" ]; then\n  echo \"::warning::MAPBOX_WEB_ACCESS_TOKEN is not set, the published example app will have no map tiles\"\nfi\necho \"$MAPBOX_WEB_ACCESS_TOKEN\"\
+        \ > accesstoken\n# yarn skips postinstall when nothing changed, so write env.json explicitly\nnode scripts/set_access_token.js\nnpx expo export -p web --output-dir ../../maps-docs/static/example-app\n\
+        node scripts/web_route_pages.js ../../maps-docs/static/example-app\n"
+      working-directory: maps
+      env:
+        MAPBOX_WEB_ACCESS_TOKEN: ${{ secrets.MAPBOX_WEB_ACCESS_TOKEN }}
+      if: false
+    - name: Add all changed files to git and push to origin main
+      run: "git config --global user.name \"github-actions[bot]\"\ngit config --global user.email \"41898282+github-actions[bot]@users.noreply.github.com\"\ngit add .\ngit log -1\nif git diff --cached --quiet;\
+        \ then\n  echo \"No changes to commit\"\n  exit 0\nfi\nMESSAGE=\"Update docs from maps  rnmapbox/maps@${GITHUB_SHA::7}\"\ngit commit -q -m \"$MESSAGE\"\nPUSHED=false\nfor i in 1 2 3; do\n  if git\
+        \ push origin HEAD:main; then\n    PUSHED=true\n    break\n  fi\n  echo \"Attempt $i failed, retrying in $((i * 10))s...\"\n  sleep $((i * 10))\n  # Replay our generated files onto the new main\
+        \ instead of rebasing: hashed web bundles\n  # make rebases hit rename/rename conflicts, and the export dir is owned by this job.\n  GENERATED=$(git rev-parse HEAD)\n  BASE=$(git rev-parse HEAD~1)\n\
+        \  git fetch -q origin main\n  git reset -q --hard FETCH_HEAD\n  git rm -r -q --ignore-unmatch static/example-app\n  git diff --no-renames --name-only --diff-filter=D -z \"$BASE\" \"$GENERATED\"\
+        \ | xargs -0 -r git rm -q --ignore-unmatch --\n  git diff --no-renames --name-only --diff-filter=d -z \"$BASE\" \"$GENERATED\" | xargs -0 -r git checkout \"$GENERATED\" --\n  git checkout \"$GENERATED\"\
+        \ -- static/example-app\n  if git diff --cached --quiet; then\n    echo \"origin/main already has these docs\"\n    PUSHED=true\n    break\n  fi\n  git commit -q -m \"$MESSAGE\"\ndone\nif [ \"$PUSHED\"\
+        \ != \"true\" ]; then\n  echo \"All push attempts failed\"\n  exit 1\nfi\n"
+      working-directory: maps-docs
+      env:
+        GITHUB_SHA: ${{ github.sha }}
+      if: false
+    if: ${{ always() }}
