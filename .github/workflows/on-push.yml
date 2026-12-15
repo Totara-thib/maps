@@ -5,7 +5,6 @@ on:
     - 'main'
     - 'v8'
     - 'v10.0'
-    - 'tmp-ci-run'
   pull_request:
 
 concurrency:
